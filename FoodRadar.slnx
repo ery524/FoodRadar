@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="FoodRadar/FoodRadar.Shared/FoodRadar.Shared.csproj" />
+  <Project Path="FoodRadar/FoodRadar.Web/FoodRadar.Web.csproj" />
+  <Project Path="FoodRadar/FoodRadar/FoodRadar.csproj" />
+</Solution>
