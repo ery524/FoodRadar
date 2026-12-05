@@ -1,14 +1,345 @@
 ﻿@page "/"
-@using FoodRadar.Shared.Services
-@inject IFormFactor FormFactor
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
 
-<PageTitle>Home</PageTitle>
+<PageTitle>FoodRadar – Restaurants in Olpe entdecken</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="foodradar-app">
+    <aside class="sidebar">
+        <a class="brand" href="/" aria-label="FoodRadar Startseite">
+            <span class="brand-mark">◎</span>
+            <span>food<span>radar</span></span>
+        </a>
 
-Welcome to your new app running on <em>@factor</em> using <em>@platform</em>.
+        <div class="sidebar-label">ENTDECKEN</div>
+        <nav class="side-nav" aria-label="Hauptnavigation">
+            <a class="side-link active" href="/" aria-current="page"><span class="nav-icon">⌕</span>Restaurants finden</a>
+            <a class="side-link" href="#trending"><span class="nav-icon">↗</span>Gerade im Hype <span class="nav-count">4</span></a>
+            <a class="side-link" href="#saved" @onclick="ShowSaved" @onclick:preventDefault><span class="nav-icon">♡</span>Merkliste <span class="nav-count">@SavedCount</span></a>
+        </nav>
+
+        <div class="sidebar-location">
+            <div class="location-icon">⌖</div>
+            <div>
+                <span class="location-label">DEIN SUCHGEBIET</span>
+                <strong>Olpe, NRW</strong>
+                <span class="location-sub">und Umgebung</span>
+            </div>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="privacy-note"><span>●</span> Dein Standort bleibt privat.</div>
+            <div class="user-card">
+                <div class="user-avatar">F</div>
+                <div><strong>FoodRadar</strong><span>Entdecke lokal.</span></div>
+                <span class="user-menu">···</span>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div class="mobile-brand"><span class="brand-mark">◎</span>food<span>radar</span></div>
+            <div class="breadcrumb"><span>Entdecken</span><span class="crumb-separator">/</span><strong>Restaurants in deiner Nähe</strong></div>
+            <button class="location-button" @onclick="UseMyLocation" title="Standort nur nach deiner Freigabe verwenden">
+                <span class="location-dot"></span>@(LocationMessage ?? "Olpe, NRW")<span class="chevron">⌄</span>
+            </button>
+        </header>
+
+        <section class="page-heading">
+            <div>
+                <div class="eyebrow"><span class="eyebrow-spark">✳</span> GUT ESSEN. GLEICH UM DIE ECKE.</div>
+                <h1>Worauf hast du <span>heute Lust?</span></h1>
+                <p>Entdecke die beliebtesten Restaurants rund um Olpe – frisch bewertet, gerade angesagt.</p>
+            </div>
+            <div class="heading-stats"><span class="stats-pulse"></span><strong>@FilteredRestaurants.Count</strong> Orte in deiner Nähe</div>
+        </section>
+
+        <section class="search-panel" aria-label="Restaurants suchen und filtern">
+            <label class="search-input-wrap">
+                <span class="search-icon">⌕</span>
+                <input aria-label="Restaurant, Küche oder Ort suchen" @bind="SearchQuery" @bind:event="oninput" placeholder="Restaurant, Küche oder Ort suchen …" />
+                @if (!string.IsNullOrWhiteSpace(SearchQuery))
+                {
+                    <button class="clear-search" @onclick="() => SearchQuery = string.Empty" aria-label="Suche löschen">×</button>
+                }
+            </label>
+            <div class="search-divider"></div>
+            <label class="radius-picker">
+                <span class="filter-label">UMKREIS</span>
+                <select @bind="Radius" aria-label="Suchradius">
+                    <option value="2">2 km</option>
+                    <option value="5">5 km</option>
+                    <option value="10">10 km</option>
+                    <option value="20">20 km</option>
+                </select>
+            </label>
+            <button class="search-submit" @onclick="ApplySearch"><span>⌕</span><span class="search-submit-label">Suchen</span></button>
+        </section>
+
+        <section class="filter-row">
+            <div class="filter-group">
+                <span class="filter-caption">FILTER</span>
+                <label class="filter-select">
+                    <span>♨</span>
+                    <select @bind="Cuisine" aria-label="Küche filtern">
+                        <option value="">Alle Küchen</option>
+                        <option value="Italienisch">Italienisch</option>
+                        <option value="Deutsch">Deutsch</option>
+                        <option value="Asiatisch">Asiatisch</option>
+                        <option value="Burger">Burger</option>
+                    </select>
+                </label>
+                <label class="filter-select price-filter">
+                    <span>€</span>
+                    <select @bind="Price" aria-label="Preisniveau filtern">
+                        <option value="">Alle Preise</option>
+                        <option value="€">Günstig · €</option>
+                        <option value="€€">Mittel · €€</option>
+                        <option value="€€€">Gehoben · €€€</option>
+                    </select>
+                </label>
+                <button class="open-filter @(OpenNow ? "selected" : "")" @onclick="() => OpenNow = !OpenNow" aria-pressed="@OpenNow">
+                    <span class="open-dot"></span>Jetzt geöffnet
+                </button>
+            </div>
+            <label class="sort-control">
+                <span>Sortieren nach</span>
+                <select @bind="SortOrder" aria-label="Ergebnisse sortieren">
+                    <option value="hype">Hype-Score</option>
+                    <option value="rating">Bewertung</option>
+                    <option value="distance">Entfernung</option>
+                </select>
+                <span class="sort-chevron">⌄</span>
+            </label>
+        </section>
+
+        <section class="results-layout">
+            <div class="results-column">
+                <div class="results-heading">
+                    <div><h2>Beliebt in Olpe <span>✦</span></h2><p>Die besten Spots, ganz frisch für dich.</p></div>
+                    <button class="view-toggle" @onclick="() => ShowMap = !ShowMap" aria-label="Karte ein- oder ausblenden">
+                        <span class="@(ShowMap ? "" : "view-selected")">☷</span><span class="@(ShowMap ? "view-selected" : "")">⌖</span>
+                    </button>
+                </div>
+
+                @if (FilteredRestaurants.Count == 0)
+                {
+                    <div class="empty-state"><span>⌕</span><h3>Nichts gefunden</h3><p>Ändere deine Suche oder wähle weniger Filter aus.</p><button @onclick="ResetFilters">Filter zurücksetzen</button></div>
+                }
+                else
+                {
+                    <div class="restaurant-list">
+                        @foreach (var restaurant in FilteredRestaurants)
+                        {
+                            <article class="restaurant-card">
+                                <button class="restaurant-photo" style="background-image: url('@restaurant.Image')" @onclick="() => OpenDetails(restaurant)" aria-label="@restaurant.Name Details anzeigen">
+                                    <span class="status-badge @StatusClass(restaurant)"><span>✦</span> @StatusLabel(restaurant)</span>
+                                    <span class="photo-distance">@restaurant.Distance km</span>
+                                </button>
+                                <div class="restaurant-info">
+                                    <div class="restaurant-title-row">
+                                        <button class="restaurant-name" @onclick="() => OpenDetails(restaurant)">@restaurant.Name</button>
+                                        <button class="save-button @(IsSaved(restaurant) ? "saved" : "")" @onclick="() => ToggleSaved(restaurant)" aria-label="@(IsSaved(restaurant) ? "Aus Merkliste entfernen" : "Auf Merkliste setzen")">@(IsSaved(restaurant) ? "♥" : "♡")</button>
+                                    </div>
+                                    <div class="restaurant-meta">@restaurant.Cuisine <span>·</span> @restaurant.Price <span>·</span> @restaurant.Distance km entfernt</div>
+                                    <div class="restaurant-rating-row">
+                                        <span class="rating-star">★</span><strong>@restaurant.Rating.ToString("0.0")</strong><span class="review-count">(@restaurant.ReviewCount Bewertungen)</span>
+                                        <span class="hype-score"><span>↗</span> @HypeScore(restaurant) <small>HYPE</small></span>
+                                    </div>
+                                    <div class="restaurant-footer">
+                                        <span class="open-status @(restaurant.IsOpen ? "is-open" : "is-closed")"><i></i>@(restaurant.IsOpen ? "Geöffnet" : "Geschlossen") <span>·</span> @restaurant.Hours</span>
+                                        <button class="details-link" @onclick="() => OpenDetails(restaurant)">Details <span>→</span></button>
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+                <div class="data-note"><span>✦</span> Hype-Score basiert auf neuen Bewertungen der letzten 4 Wochen.</div>
+            </div>
+
+            @if (ShowMap)
+            {
+                <aside class="map-panel" aria-label="Karte mit Restaurants in Olpe">
+                    <div class="map-canvas">
+                        <div class="map-water"></div>
+                        <div class="map-road road-main"></div>
+                        <div class="map-road road-diagonal"></div>
+                        <div class="map-road road-cross"></div>
+                        <div class="map-road road-side"></div>
+                        <div class="map-road road-small"></div>
+                        <div class="map-park park-one"><span>Stadtpark</span></div>
+                        <div class="map-park park-two"></div>
+                        <div class="map-label label-center">OLPE</div>
+                        <div class="map-label label-station">Bahnhof</div>
+                        <div class="map-label label-lake">Biggesee</div>
+                        @foreach (var restaurant in FilteredRestaurants)
+                        {
+                            <button class="map-marker @(SelectedRestaurant?.Id == restaurant.Id ? "marker-active" : "")" style="--marker-x: @restaurant.MapX%; --marker-y: @restaurant.MapY%" @onclick="() => SelectOnMap(restaurant)" aria-label="@restaurant.Name, Bewertung @restaurant.Rating">
+                                <span class="marker-icon">★</span>
+                                <span class="marker-rating">@restaurant.Rating.ToString("0.0")</span>
+                            </button>
+                        }
+                        <div class="map-attribution">© OpenStreetMap-Mitwirkende</div>
+                    </div>
+                    <div class="map-legend"><span><i class="legend-trending"></i>Im Hype</span><span><i class="legend-loved"></i>Beliebt</span></div>
+                    @if (SelectedRestaurant is not null)
+                    {
+                        <button class="map-selection" @onclick="() => OpenDetails(SelectedRestaurant)">
+                            <span class="selection-image" style="background-image: url('@SelectedRestaurant.Image')"></span>
+                            <span class="selection-copy"><strong>@SelectedRestaurant.Name</strong><small>★ @SelectedRestaurant.Rating.ToString("0.0") · @SelectedRestaurant.Cuisine</small></span>
+                            <span class="selection-arrow">→</span>
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="map-tip"><span>✦</span> Tipp: Wähle einen Pin für mehr Infos.</div>
+                    }
+                </aside>
+            }
+        </section>
+    </main>
+</div>
+
+@if (ShowDetail && SelectedRestaurant is not null)
+{
+    <div class="modal-backdrop" @onclick="CloseDetails">
+        <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" @onclick:stopPropagation>
+            <button class="modal-close" @onclick="CloseDetails" aria-label="Details schließen">×</button>
+            <div class="detail-image" style="background-image: url('@SelectedRestaurant.Image')">
+                <span class="status-badge @StatusClass(SelectedRestaurant)">✦ @StatusLabel(SelectedRestaurant)</span>
+            </div>
+            <div class="detail-content">
+                <div class="detail-eyebrow">OLPE · @SelectedRestaurant.Distance KM ENTFERNT</div>
+                <h2 id="detail-title">@SelectedRestaurant.Name</h2>
+                <p class="detail-description">@SelectedRestaurant.Description</p>
+                <div class="detail-score-row"><span class="rating-star">★</span><strong>@SelectedRestaurant.Rating.ToString("0.0")</strong><span>@SelectedRestaurant.ReviewCount Bewertungen</span><span class="hype-score"><span>↗</span> @HypeScore(SelectedRestaurant) <small>HYPE</small></span></div>
+                <div class="detail-facts"><span>♨ @SelectedRestaurant.Cuisine</span><span>€ @SelectedRestaurant.Price</span><span>◷ @SelectedRestaurant.Hours</span></div>
+                <div class="detail-trend"><span>↗</span><div><strong>Gerade im Aufwind</strong><small>@SelectedRestaurant.NewReviewGrowth% mehr neue Bewertungen in den letzten 4 Wochen</small></div></div>
+                <button class="detail-directions" @onclick="() => CloseDetails()">Route ansehen <span>↗</span></button>
+            </div>
+        </section>
+    </div>
+}
 
 @code {
-    private string factor => FormFactor.GetFormFactor();
-    private string platform => FormFactor.GetPlatform();
+    private string SearchQuery { get; set; } = string.Empty;
+    private string Cuisine { get; set; } = string.Empty;
+    private string Price { get; set; } = string.Empty;
+    private string Radius { get; set; } = "5";
+    private string SortOrder { get; set; } = "hype";
+    private string? LocationMessage { get; set; }
+    private bool OpenNow { get; set; }
+    private bool ShowMap { get; set; } = true;
+    private bool ShowDetail { get; set; }
+    private bool SavedOnly { get; set; }
+    private Restaurant? SelectedRestaurant { get; set; }
+    private readonly HashSet<int> savedIds = [];
+
+    private int SavedCount => savedIds.Count;
+
+    private List<Restaurant> FilteredRestaurants
+    {
+        get
+        {
+            IEnumerable<Restaurant> restaurants = Restaurants;
+            if (!string.IsNullOrWhiteSpace(SearchQuery))
+            {
+                restaurants = restaurants.Where(r => $"{r.Name} {r.Cuisine} {r.Address}".Contains(SearchQuery, StringComparison.OrdinalIgnoreCase));
+            }
+            if (!string.IsNullOrWhiteSpace(Cuisine))
+                restaurants = restaurants.Where(r => r.Cuisine == Cuisine);
+            if (!string.IsNullOrWhiteSpace(Price))
+                restaurants = restaurants.Where(r => r.Price == Price);
+            if (OpenNow)
+                restaurants = restaurants.Where(r => r.IsOpen);
+            restaurants = restaurants.Where(r => double.Parse(r.Distance, System.Globalization.CultureInfo.InvariantCulture) <= double.Parse(Radius, System.Globalization.CultureInfo.InvariantCulture));
+            if (SavedOnly)
+                restaurants = restaurants.Where(r => savedIds.Contains(r.Id));
+
+            return (SortOrder switch
+            {
+                "rating" => restaurants.OrderByDescending(r => r.Rating),
+                "distance" => restaurants.OrderBy(r => double.Parse(r.Distance, System.Globalization.CultureInfo.InvariantCulture)),
+                _ => restaurants.OrderByDescending(HypeScore)
+            }).ToList();
+        }
+    }
+
+    private static readonly List<Restaurant> Restaurants =
+    [
+        new(1, "Trattoria Da Vinci", "Italienisch", "€€", "0.8", "Frankfurter Straße 12", "bis 22:00", "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=85", "Hausgemachte Pasta, ein herzlicher Empfang und ein kleiner Hauch Italien mitten in Olpe.", 4.8, 186, 68, 0.3, 21, 29, true),
+        new(2, "Wirtshaus am Markt", "Deutsch", "€€", "0.4", "Martinstraße 3", "bis 23:00", "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=85", "Regionale Klassiker, gemütliche Stuben und Zutaten aus dem Sauerland – bewährt und beliebt.", 4.7, 842, 9, 0.1, 49, 44, true),
+        new(3, "Nori & Rice", "Asiatisch", "€€", "1.2", "Westfälische Straße 20", "bis 21:30", "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=900&q=85", "Kleine Sushi-Bar mit frischen Bowls und viel Liebe zum Detail. Noch ein Geheimtipp unter Locals.", 4.9, 96, 24, 0.2, 70, 24, true),
+        new(4, "Bergisches Burgerwerk", "Burger", "€", "2.1", "Kölner Straße 81", "bis 22:00", "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=85", "Saftige Smash-Burger, knusprige Pommes und hausgemachte Soßen – gerade in aller Munde.", 4.6, 324, 51, 0.2, 32, 63, true),
+        new(5, "Café am Biggesee", "Deutsch", "€", "3.8", "Seeweg 7", "bis 18:00", "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=900&q=85", "Kaffee, Kuchen und Seeblick. Ein entspannter Zwischenstopp für deinen nächsten Spaziergang.", 4.5, 211, 13, 0.1, 78, 70, true),
+        new(6, "La Piazza", "Italienisch", "€€€", "0.6", "Am Bahnhof 2", "bis 22:30", "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=85", "Ein schöner Abend mit saisonaler Küche, ausgewählten Weinen und italienischer Gastfreundschaft.", 4.6, 519, 18, 0.1, 57, 16, false)
+    ];
+
+    private static int HypeScore(Restaurant restaurant) =>
+        Math.Clamp((int)Math.Round(42 + restaurant.NewReviewGrowth * 0.32 + restaurant.RatingGrowth * 15 + Math.Min(restaurant.ReviewCount, 500) / 100.0), 0, 99);
+
+    private static string StatusLabel(Restaurant restaurant) =>
+        restaurant.NewReviewGrowth >= 35 && restaurant.RatingGrowth >= 0.2 ? "Im Hype" :
+        restaurant.ReviewCount < 160 && restaurant.Rating >= 4.5 ? "Geheimtipp" :
+        restaurant.ReviewCount >= 450 && restaurant.Rating >= 4.4 ? "Bewährt" : "Beliebt";
+
+    private static string StatusClass(Restaurant restaurant) => StatusLabel(restaurant) switch
+    {
+        "Im Hype" => "status-hype",
+        "Geheimtipp" => "status-secret",
+        "Bewährt" => "status-proven",
+        _ => "status-popular"
+    };
+
+    private bool IsSaved(Restaurant restaurant) => savedIds.Contains(restaurant.Id);
+    private void ToggleSaved(Restaurant restaurant)
+    {
+        if (!savedIds.Add(restaurant.Id))
+            savedIds.Remove(restaurant.Id);
+    }
+
+    private void ShowSaved()
+    {
+        SavedOnly = !SavedOnly;
+        if (SavedOnly)
+            SearchQuery = string.Empty;
+    }
+
+    private void ApplySearch() => SavedOnly = false;
+    private void ResetFilters()
+    {
+        SearchQuery = string.Empty;
+        Cuisine = string.Empty;
+        Price = string.Empty;
+        Radius = "5";
+        OpenNow = false;
+        SavedOnly = false;
+    }
+    private void OpenDetails(Restaurant restaurant)
+    {
+        SelectedRestaurant = restaurant;
+        ShowDetail = true;
+    }
+    private void CloseDetails() => ShowDetail = false;
+    private void SelectOnMap(Restaurant restaurant) => SelectedRestaurant = restaurant;
+
+    private async Task UseMyLocation()
+    {
+        try
+        {
+            var coordinates = await JS.InvokeAsync<string?>("foodRadar.getLocation");
+            LocationMessage = coordinates is null ? "Olpe, NRW" : "Standort erkannt";
+        }
+        catch (JSException)
+        {
+            LocationMessage = "Olpe, NRW";
+        }
+    }
+
+    private sealed record Restaurant(
+        int Id, string Name, string Cuisine, string Price, string Distance, string Address,
+        string Hours, string Image, string Description, double Rating, int ReviewCount,
+        int NewReviewGrowth, double RatingGrowth, int MapX, int MapY, bool IsOpen);
 }
