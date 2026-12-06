@@ -44,8 +44,11 @@ public sealed class SocialContentItem
     public string Platform { get; set; } = string.Empty;
     public string ExternalContentId { get; set; } = string.Empty;
     public string ContentUrl { get; set; } = string.Empty;
+    public string Kind { get; set; } = "Comment";
+    public string? ParentExternalId { get; set; }
     public string? Text { get; set; }
     public string? Sentiment { get; set; }
+    public int LikeCount { get; set; }
     public DateTimeOffset PublishedAt { get; set; }
     public DateTimeOffset ImportedAt { get; set; }
 }

@@ -1,8 +1,14 @@
+using FoodRadar.Shared.Models;
 using FoodRadar.Shared.Services;
 using FoodRadar.Web.Components;
 using FoodRadar.Web.Data;
+using FoodRadar.Web.Integrations;
 using FoodRadar.Web.Services;
 using Microsoft.EntityFrameworkCore;
+
+SQLitePCL.raw.SetProvider(OperatingSystem.IsWindows()
+    ? new SQLitePCL.SQLite3Provider_winsqlite3()
+    : new SQLitePCL.SQLite3Provider_sqlite3());
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +30,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<FoodRadarDbContext>(options => options.UseSqlite(connectionString));
 builder.Services.AddScoped<IRestaurantCatalogService, SqliteRestaurantCatalogService>();
+builder.Services.Configure<IntegrationOptions>(builder.Configuration.GetSection("Integrations"));
 
 var app = builder.Build();
 
@@ -34,7 +41,16 @@ await using (var scope = app.Services.CreateAsyncScope())
 
     if (!await dbContext.Restaurants.AnyAsync())
     {
-        dbContext.Restaurants.AddRange(RestaurantSeedData.Restaurants);
+        var restaurants = RestaurantSeedData.Restaurants;
+        var calculatedAt = DateTimeOffset.UtcNow;
+        dbContext.Restaurants.AddRange(restaurants);
+        dbContext.HypeScoreSnapshots.AddRange(restaurants.Select(restaurant => new HypeScoreSnapshot
+        {
+            RestaurantId = restaurant.Id,
+            Score = HypeScoreCalculator.Calculate(restaurant),
+            SourcesJson = "[\"sample-reviews\"]",
+            CalculatedAt = calculatedAt
+        }));
         await dbContext.SaveChangesAsync();
     }
 }

@@ -1,6 +1,7 @@
 ﻿@page "/"
 @using Microsoft.JSInterop
 @using FoodRadar.Shared.Models
+@using FoodRadar.Shared.Services
 @inject IJSRuntime JS
 @inject IRestaurantCatalogService RestaurantCatalog
 
@@ -16,7 +17,7 @@
         <div class="sidebar-label">DEIN FEED</div>
         <nav class="side-nav" aria-label="Hauptnavigation">
             <a class="side-link active" href="/" aria-current="page"><span class="nav-icon">⌂</span>Für dich</a>
-            <a class="side-link" href="#trending" @onclick="ShowTrending"><span class="nav-icon">🔥</span>Im Hype <span class="nav-count">@(Restaurants.Count(HypeScoreIsHot))</span></a>
+            <a class="side-link" href="#trending" @onclick="ShowTrending" @onclick:preventDefault><span class="nav-icon">🔥</span>Im Hype <span class="nav-count">@(Restaurants.Count(HypeScoreIsHot))</span></a>
             <a class="side-link" href="#saved" @onclick="ShowSaved" @onclick:preventDefault><span class="nav-icon">♡</span>Gespeichert <span class="nav-count">@SavedCount</span></a>
         </nav>
 
@@ -118,7 +119,7 @@
 
         <section class="results-layout">
             <div class="results-column">
-                <div class="results-heading">
+                <div class="results-heading" id="trending">
                     <div><h2>@(TrendingOnly ? "Gerade im Hype" : SavedOnly ? "Deine gespeicherten Spots" : "Dein Food-Feed") <span>✦</span></h2><p>Swipe dich zu deinem nächsten Lieblingsspot.</p></div>
                     <button class="view-toggle" @onclick="() => ShowMap = !ShowMap" aria-label="Karte ein- oder ausblenden">
                         <span class="@(ShowMap ? "" : "view-selected")">☷</span><span class="@(ShowMap ? "view-selected" : "")">⌖</span>
@@ -139,7 +140,7 @@
                         @foreach (var restaurant in FilteredRestaurants)
                         {
                             <article class="restaurant-card @(HypeTier(restaurant) is "mega" or "very" ? "hot-card" : "")">
-                                <button class="restaurant-photo" style="background-image: url('@restaurant.Image')" @onclick="() => OpenDetails(restaurant)" aria-label="@restaurant.Name Details anzeigen">
+                                <button class="restaurant-photo" style="--restaurant-image: url('@restaurant.Image')" @onclick="() => OpenDetails(restaurant)" aria-label="@restaurant.Name Details anzeigen">
                                     <span class="status-badge @StatusClass(restaurant)"><span>✦</span> @StatusLabel(restaurant)</span>
                                     <span class="photo-distance">@restaurant.Distance km</span>
                                     <span class="photo-prompt">SPOTLIGHT <i>✦</i></span>
@@ -207,7 +208,7 @@
                     @if (SelectedRestaurant is not null)
                     {
                         <button class="map-selection" @onclick="() => OpenDetails(SelectedRestaurant)">
-                            <span class="selection-image" style="background-image: url('@SelectedRestaurant.Image')"></span>
+                            <span class="selection-image" style="--restaurant-image: url('@SelectedRestaurant.Image')"></span>
                             <span class="selection-copy"><strong>@SelectedRestaurant.Name</strong><small>★ @SelectedRestaurant.Rating.ToString("0.0") · @SelectedRestaurant.Cuisine</small></span>
                             <span class="selection-arrow">→</span>
                         </button>
@@ -227,7 +228,7 @@
     <div class="modal-backdrop" @onclick="CloseDetails">
         <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" @onclick:stopPropagation>
             <button class="modal-close" @onclick="CloseDetails" aria-label="Details schließen">×</button>
-            <div class="detail-image" style="background-image: url('@SelectedRestaurant.Image')">
+            <div class="detail-image" style="--restaurant-image: url('@SelectedRestaurant.Image')">
                 <span class="status-badge @StatusClass(SelectedRestaurant)">✦ @StatusLabel(SelectedRestaurant)</span>
             </div>
             <div class="detail-content">
@@ -243,7 +244,14 @@
                         <strong>Community-Signale</strong>
                         @foreach (var item in SelectedRestaurant.SocialContent.OrderByDescending(item => item.PublishedAt).Take(3))
                         {
-                            <a href="@item.ContentUrl" target="_blank" rel="noopener noreferrer">@PlatformLabel(item.Platform): @item.Text</a>
+                            @if (IsSafeContentUrl(item.ContentUrl))
+                            {
+                                <a href="@item.ContentUrl" target="_blank" rel="noopener noreferrer">@PlatformLabel(item.Platform): @item.Text</a>
+                            }
+                            else
+                            {
+                                <span>@PlatformLabel(item.Platform): @item.Text</span>
+                            }
                         }
                     </div>
                 }
@@ -303,20 +311,20 @@
             {
                 "rating" => restaurants.OrderByDescending(r => r.Rating),
                 "distance" => restaurants.OrderBy(r => double.Parse(r.Distance, System.Globalization.CultureInfo.InvariantCulture)),
-                _ => restaurants.OrderByDescending(HypeScore)
+                _ => restaurants.OrderByDescending(HypeScoreCalculator.Calculate)
             }).ToList();
         }
     }
 
     private static int HypeScore(Restaurant restaurant) =>
-        Math.Clamp((int)Math.Round(42 + restaurant.NewReviewGrowth * 0.32 + restaurant.RatingGrowth * 15 + Math.Min(restaurant.ReviewCount, 500) / 100.0), 0, 99);
+        HypeScoreCalculator.Calculate(restaurant);
 
     private static bool HypeScoreIsHot(Restaurant restaurant) => HypeScore(restaurant) >= 55;
 
     private static string HypeTier(Restaurant restaurant) => HypeScore(restaurant) switch
     {
-        >= 80 => "mega",
-        >= 65 => "very",
+        >= 70 => "mega",
+        >= 60 => "very",
         >= 50 => "hot",
         _ => "steady"
     };
@@ -351,6 +359,9 @@
         "youtube" => "YouTube",
         _ => platform
     };
+
+    private static bool IsSafeContentUrl(string contentUrl) =>
+        Uri.TryCreate(contentUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
     private bool IsSaved(Restaurant restaurant) => savedIds.Contains(restaurant.Id);
     private void ToggleSaved(Restaurant restaurant)

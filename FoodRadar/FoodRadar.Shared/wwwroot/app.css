@@ -331,7 +331,7 @@ h1, h2, h3, p { margin-top: 0; }
     background: #101114;
 }
 
-html, body, body { background: #101114; color: #f5f5f7; }
+html, body { background: #101114; color: #f5f5f7; }
 .foodradar-app { background: #101114; }
 .sidebar { background: #15161a; border-color: #292a2f; }
 .brand { color: #f5f5f7; margin-bottom: 42px; }
@@ -395,6 +395,9 @@ html, body, body { background: #101114; color: #f5f5f7; }
     height: clamp(230px, 30vw, 350px);
     border: 0;
     background-color: #28272b;
+    background-image: var(--restaurant-image), linear-gradient(135deg, #4a2e3b 0%, #233e42 52%, #8d5a39 100%), radial-gradient(ellipse at 75% 30%, #ff8f5b88, transparent 55%);
+    background-position: center;
+    background-size: cover;
 }
 .restaurant-photo::after { background: linear-gradient(180deg,#0d0e1128 0%,transparent 35%,#10111442 100%); }
 .status-badge { left: 13px; top: 13px; padding: 7px 10px; border-radius: 18px; font-size: 10px; }
@@ -480,6 +483,13 @@ html, body, body { background: #101114; color: #f5f5f7; }
     .restaurant-info { padding: 13px 13px 11px; }
     .restaurant-name { font-size: 13px; }
     .restaurant-meta, .review-count { font-size: 9px; }
-    .map-panel { border-radius: 12px; }
+    .map-panel { order: 2; border-radius: 12px; }
     .detail-content { padding: 18px; }
+}
+.detail-image {
+    background-image: var(--restaurant-image), linear-gradient(135deg, #4a2e3b 0%, #233e42 52%, #8d5a39 100%), radial-gradient(ellipse at 75% 30%, #ff8f5b88, transparent 55%);
+}
+.selection-image {
+    background-color: #312a33;
+    background-image: var(--restaurant-image), linear-gradient(135deg, #4a2e3b, #233e42);
 }

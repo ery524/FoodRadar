@@ -45,6 +45,8 @@ public sealed class FoodRadarDbContext(DbContextOptions<FoodRadarDbContext> opti
             entity.Property(item => item.Platform).HasMaxLength(32).IsRequired();
             entity.Property(item => item.ExternalContentId).HasMaxLength(256).IsRequired();
             entity.Property(item => item.ContentUrl).HasMaxLength(1000).IsRequired();
+            entity.Property(item => item.Kind).HasMaxLength(24).IsRequired();
+            entity.Property(item => item.ParentExternalId).HasMaxLength(256);
             entity.Property(item => item.Text).HasMaxLength(4000);
             entity.Property(item => item.Sentiment).HasMaxLength(32);
             entity.HasIndex(item => new { item.Platform, item.ExternalContentId }).IsUnique();
