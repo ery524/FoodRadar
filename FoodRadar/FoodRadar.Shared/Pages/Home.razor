@@ -325,7 +325,7 @@
     {
         >= 70 => "mega",
         >= 60 => "very",
-        >= 50 => "hot",
+        >= 55 => "hot",
         _ => "steady"
     };
 
@@ -338,7 +338,7 @@
     };
 
     private static string StatusLabel(Restaurant restaurant) =>
-        HypeScore(restaurant) >= 65 ? HypeLabel(restaurant) :
+        HypeScore(restaurant) >= 55 ? HypeLabel(restaurant) :
         restaurant.ReviewCount < 160 && restaurant.Rating >= 4.5 ? "Geheimtipp" :
         restaurant.ReviewCount >= 450 && restaurant.Rating >= 4.4 ? "Bewährt" : "Beliebt";
 
