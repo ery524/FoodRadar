@@ -236,6 +236,7 @@ ClientBin/
 *.dbmdl
 *.dbproj.schemaview
 *.jfm
+FoodRadar/FoodRadar.Web/App_Data/*.db*
 *.pfx
 *.publishsettings
 orleans.codegen.cs

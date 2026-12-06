@@ -18,6 +18,7 @@ namespace FoodRadar
 
             // Add device-specific services used by the FoodRadar.Shared project
             builder.Services.AddSingleton<IFormFactor, FormFactor>();
+            builder.Services.AddSingleton<IRestaurantCatalogService, DemoRestaurantCatalogService>();
 
             builder.Services.AddMauiBlazorWebView();
 

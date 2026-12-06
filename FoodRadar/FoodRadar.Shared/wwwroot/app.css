@@ -316,3 +316,170 @@ h1, h2, h3, p { margin-top: 0; }
     .review-count { max-width: 83px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .filter-select, .open-filter { padding: 0 6px; }
 }
+
+/* A dark, swipe-feed-inspired visual language, without copying another app's branding. */
+:root {
+    color-scheme: dark;
+    --ink: #f5f5f7;
+    --muted: #9c9da5;
+    --green: #fe2c55;
+    --green-dark: #e51f49;
+    --green-soft: #332027;
+    --line: #2b2c31;
+    --panel: #191a1f;
+    color: #f5f5f7;
+    background: #101114;
+}
+
+html, body, body { background: #101114; color: #f5f5f7; }
+.foodradar-app { background: #101114; }
+.sidebar { background: #15161a; border-color: #292a2f; }
+.brand { color: #f5f5f7; margin-bottom: 42px; }
+.brand > span:last-child > span, .mobile-brand > span:last-child { color: #fe2c55; }
+.brand-mark { background: linear-gradient(145deg, #fe2c55, #ff765e); color: #fff; transform: none; }
+.sidebar-label, .location-label, .location-sub { color: #85868e; }
+.side-link { color: #b7b8bf; }
+.side-link:hover, .side-link.active { background: #28292e; color: #fff; }
+.nav-count { background: #292a30; color: #d3d4d8; }
+.sidebar-location, .user-card { border-color: #303137; }
+.location-icon { background: #29242a; color: #ff5675; }
+.sidebar-location strong, .user-card strong { color: #f2f2f4; }
+.privacy-note, .user-card span:not(.user-menu), .user-menu { color: #9899a1; }
+.user-avatar { background: linear-gradient(145deg, #fe2c55, #8b5cf6); }
+.main-content { max-width: 1700px; }
+.topbar { border-color: #292a2f; }
+.breadcrumb { color: #888991; }
+.breadcrumb strong { color: #dedee2; }
+.location-button, .search-panel, .filter-select, .open-filter, .view-toggle {
+    border-color: #303137; background: #191a1f; color: #e7e7ea;
+}
+.location-button:hover { border-color: #fe2c55; }
+.location-dot { background: #fe2c55; box-shadow: 0 0 0 3px #44212b; }
+.eyebrow, .eyebrow-spark, .heading-stats strong { color: #ff5374; }
+.page-heading h1, .results-heading h2 { color: #f6f6f8; }
+.page-heading h1 span { color: #fe2c55; }
+.page-heading p, .heading-stats, .results-heading p { color: #a0a1a8; }
+.stats-pulse { background: #fe2c55; }
+.search-panel { box-shadow: 0 6px 26px #0005; }
+.search-icon, .filter-select > span { color: #ff5374; }
+.search-input-wrap input { color: #f5f5f7; }
+.search-input-wrap input::placeholder { color: #8d8e96; }
+.search-divider, .restaurant-footer { border-color: #303137; background-color: #303137; }
+.radius-picker select, .filter-select select, .sort-control select { color: #eeeef0; }
+.filter-caption, .filter-label, .sort-control { color: #96979f; }
+.filter-select, .open-filter { border-color: #303137; color: #d8d8dc; }
+.open-filter.selected, .view-toggle .view-selected { border-color: #6a2938; background: #39212a; color: #ff6682; }
+.open-dot { border-color: #92939a; }
+.open-filter.selected .open-dot { background: #fe2c55; border-color: #fe2c55; }
+.sort-control select { color: #f2f2f5; }
+.results-heading h2 span, .details-link:hover { color: #ff5877; }
+.view-toggle { color: #a3a4ab; }
+.restaurant-list { max-width: 650px; margin: 0 auto; gap: 16px; }
+.restaurant-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid #303137;
+    border-radius: 15px;
+    background: #191a1f;
+    box-shadow: 0 8px 26px #0003;
+    transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.restaurant-card:hover { box-shadow: 0 12px 34px #0006; transform: translateY(-2px); }
+.restaurant-card.hot-card { border-color: #783142; box-shadow: 0 0 0 1px #fe2c5529, 0 12px 38px #fe2c551c; }
+.restaurant-photo {
+    flex: none;
+    width: 100%;
+    min-height: 0;
+    height: clamp(230px, 30vw, 350px);
+    border: 0;
+    background-color: #28272b;
+}
+.restaurant-photo::after { background: linear-gradient(180deg,#0d0e1128 0%,transparent 35%,#10111442 100%); }
+.status-badge { left: 13px; top: 13px; padding: 7px 10px; border-radius: 18px; font-size: 10px; }
+.status-hype { color: #ffd2dc; background: #632738e8; }
+.status-very { color: #ffe8ec; background: linear-gradient(120deg,#fe2c55,#d72362); box-shadow: 0 0 22px #fe2c5580; }
+.status-mega { color: #fff; background: linear-gradient(120deg,#ff783e,#fe2c55); box-shadow: 0 0 25px #fe543c99; }
+.status-secret { color: #eee0ff; background: #4a3269e8; }
+.status-proven { color: #ffe5ad; background: #644a20e8; }
+.status-popular { color: #e1e2e8; background: #34353be8; }
+.photo-distance { right: 12px; bottom: 12px; background: #111216d9; font-size: 10px; }
+.photo-prompt { position: absolute; z-index: 1; right: 13px; top: 14px; padding: 6px 9px; border: 1px solid #ffffff55; border-radius: 5px; background: #15151a55; color: #fff; font-size: 8px; font-weight: 800; letter-spacing: 1.2px; backdrop-filter: blur(7px); }
+.photo-prompt i { color: #ff5374; font-style: normal; }
+.restaurant-info { padding: 15px 17px 13px; }
+.restaurant-name { color: #f5f5f7; font-size: 15px; }
+.restaurant-name:hover { color: #ff6682; }
+.save-button { color: #a7a8af; }
+.save-button.saved { color: #fe2c55; }
+.restaurant-meta, .review-count { color: #a1a2a9; font-size: 10px; }
+.restaurant-meta span { color: #777880; }
+.cuisine-tag { color: #ff7189; font-weight: 600; }
+.restaurant-rating-row { margin-top: 12px; }
+.restaurant-rating-row > strong, .detail-score-row > strong { color: #f2f2f5; }
+.hype-score { padding: 6px 9px; border: 1px solid #32343a; border-radius: 7px; color: #d3d4dc; background: #25262c; }
+.hype-score small { color: #a9aab2; }
+.hype-score.hype-hot { border-color: #6b2b3a; color: #ff9aab; background: #3a2028; }
+.hype-score.hype-very { border-color: #a42b4a; color: #fff; background: linear-gradient(120deg,#852842,#63264f); box-shadow: 0 0 16px #fe2c5535; }
+.hype-score.hype-mega { border-color: #d34b3c; color: #fff; background: linear-gradient(120deg,#ba492e,#8c244c); box-shadow: 0 0 20px #ff5b403d; }
+.hype-score.hype-very > span, .hype-score.hype-mega > span { animation: hype-flicker 1.5s ease-in-out infinite alternate; }
+.social-preview { min-height: 34px; display: flex; align-items: center; gap: 9px; margin-top: 12px; padding: 8px 10px; border: 1px solid #2d2e34; border-radius: 8px; background: #141519; }
+.social-platform { flex: 0 0 auto; color: #ff7189; font-size: 8px; font-weight: 800; letter-spacing: .7px; }
+.social-platform-pending { color: #a6a7af; }
+.social-copy { min-width: 0; overflow: hidden; color: #b5b6bd; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.open-status { color: #b2b3ba; }
+.open-status.is-open { color: #8ad5a3; }
+.open-status i { background: #54c878; }
+.open-status.is-closed i { background: #ff6d75; }
+.details-link { color: #eeeef1; font-size: 10px; }
+.details-link:hover { color: #ff6682; }
+.data-note { color: #92939b; }
+.empty-state { border-color: #383940; color: #a6a7ae; }
+.empty-state h3 { color: #f0f0f3; }
+.empty-state button { color: #ff6682; }
+.map-panel { border-color: #303137; box-shadow: 0 8px 28px #0004; }
+.map-legend, .map-selection { border-color: #303137; }
+.modal-backdrop { background: #08090bd9; }
+.detail-modal { border: 1px solid #393a41; background: #1a1b20; }
+.modal-close { background: #25262c; color: #f5f5f7; }
+.detail-content h2 { color: #f5f5f7; }
+.detail-eyebrow, .detail-description, .detail-score-row > span:not(.rating-star):not(.hype-score) { color: #a5a6ad; }
+.detail-score-row, .detail-facts { border-color: #34353b; color: #d0d1d6; }
+.detail-trend { color: #ff8296; background: #37222a; }
+.detail-trend strong { color: #ff9aab; }
+.detail-trend small { color: #c1aab0; }
+.detail-directions { background: #fe2c55; }
+.detail-social { display: grid; gap: 8px; margin-top: 13px; padding: 12px; border: 1px solid #34353b; border-radius: 8px; }
+.detail-social strong { color: #f4f4f6; font-size: 11px; }
+.detail-social a { color: #ff839a; font-size: 10px; text-decoration: none; }
+.detail-social a:hover { text-decoration: underline; }
+#blazor-error-ui { background: #a31f3d; }
+
+@keyframes hype-flicker {
+    from { filter: drop-shadow(0 0 0 #ff7738); transform: scale(1); }
+    to { filter: drop-shadow(0 0 5px #ff7738); transform: scale(1.12); }
+}
+
+@media (max-width: 860px) {
+    .sidebar { background: #15161a; border-color: #292a2f; }
+    .side-link:hover, .side-link.active { background: #28292e; }
+    .restaurant-list { max-width: 650px; }
+}
+@media (max-width: 600px) {
+    .foodradar-app { background: #101114; }
+    .sidebar { background: #15161a; border-color: #303137; }
+    .side-link.active { background: #302129; }
+    .mobile-brand { color: #f5f5f7; }
+    .location-button { background: #191a1f; }
+    .search-panel { background: #191a1f; }
+    .filter-row { border-color: #303137; }
+    .results-layout { gap: 12px; }
+    .restaurant-list { gap: 12px; }
+    .restaurant-card { border-radius: 13px; }
+    .restaurant-photo { height: 245px; }
+    .restaurant-info { padding: 13px 13px 11px; }
+    .restaurant-name { font-size: 13px; }
+    .restaurant-meta, .review-count { font-size: 9px; }
+    .map-panel { border-radius: 12px; }
+    .detail-content { padding: 18px; }
+}

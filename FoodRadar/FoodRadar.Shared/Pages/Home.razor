@@ -1,6 +1,8 @@
 ﻿@page "/"
 @using Microsoft.JSInterop
+@using FoodRadar.Shared.Models
 @inject IJSRuntime JS
+@inject IRestaurantCatalogService RestaurantCatalog
 
 <PageTitle>FoodRadar – Restaurants in Olpe entdecken</PageTitle>
 
@@ -11,27 +13,27 @@
             <span>food<span>radar</span></span>
         </a>
 
-        <div class="sidebar-label">ENTDECKEN</div>
+        <div class="sidebar-label">DEIN FEED</div>
         <nav class="side-nav" aria-label="Hauptnavigation">
-            <a class="side-link active" href="/" aria-current="page"><span class="nav-icon">⌕</span>Restaurants finden</a>
-            <a class="side-link" href="#trending"><span class="nav-icon">↗</span>Gerade im Hype <span class="nav-count">4</span></a>
-            <a class="side-link" href="#saved" @onclick="ShowSaved" @onclick:preventDefault><span class="nav-icon">♡</span>Merkliste <span class="nav-count">@SavedCount</span></a>
+            <a class="side-link active" href="/" aria-current="page"><span class="nav-icon">⌂</span>Für dich</a>
+            <a class="side-link" href="#trending" @onclick="ShowTrending"><span class="nav-icon">🔥</span>Im Hype <span class="nav-count">@(Restaurants.Count(HypeScoreIsHot))</span></a>
+            <a class="side-link" href="#saved" @onclick="ShowSaved" @onclick:preventDefault><span class="nav-icon">♡</span>Gespeichert <span class="nav-count">@SavedCount</span></a>
         </nav>
 
         <div class="sidebar-location">
             <div class="location-icon">⌖</div>
             <div>
-                <span class="location-label">DEIN SUCHGEBIET</span>
+                <span class="location-label">DEIN SPOT</span>
                 <strong>Olpe, NRW</strong>
-                <span class="location-sub">und Umgebung</span>
+                <span class="location-sub">Nearby entdecken</span>
             </div>
         </div>
 
         <div class="sidebar-bottom">
-            <div class="privacy-note"><span>●</span> Dein Standort bleibt privat.</div>
+            <div class="privacy-note"><span>●</span> Standort nur mit deiner Freigabe.</div>
             <div class="user-card">
                 <div class="user-avatar">F</div>
-                <div><strong>FoodRadar</strong><span>Entdecke lokal.</span></div>
+                <div><strong>FoodRadar</strong><span>Dein Local-Guide</span></div>
                 <span class="user-menu">···</span>
             </div>
         </div>
@@ -40,7 +42,7 @@
     <main class="main-content">
         <header class="topbar">
             <div class="mobile-brand"><span class="brand-mark">◎</span>food<span>radar</span></div>
-            <div class="breadcrumb"><span>Entdecken</span><span class="crumb-separator">/</span><strong>Restaurants in deiner Nähe</strong></div>
+            <div class="breadcrumb"><span>DISCOVER</span><span class="crumb-separator">·</span><strong>Dein Food-Feed</strong></div>
             <button class="location-button" @onclick="UseMyLocation" title="Standort nur nach deiner Freigabe verwenden">
                 <span class="location-dot"></span>@(LocationMessage ?? "Olpe, NRW")<span class="chevron">⌄</span>
             </button>
@@ -48,17 +50,17 @@
 
         <section class="page-heading">
             <div>
-                <div class="eyebrow"><span class="eyebrow-spark">✳</span> GUT ESSEN. GLEICH UM DIE ECKE.</div>
-                <h1>Worauf hast du <span>heute Lust?</span></h1>
-                <p>Entdecke die beliebtesten Restaurants rund um Olpe – frisch bewertet, gerade angesagt.</p>
+                <div class="eyebrow"><span class="eyebrow-spark">✳</span> DEIN NÄCHSTER FOOD-SPOT WARTET</div>
+                <h1>FYP: <span>Food You’ll Love.</span></h1>
+                <p>Lokale Spots, Community-Vibes und die Places, über die gerade alle reden.</p>
             </div>
-            <div class="heading-stats"><span class="stats-pulse"></span><strong>@FilteredRestaurants.Count</strong> Orte in deiner Nähe</div>
+            <div class="heading-stats"><span class="stats-pulse"></span><strong>@FilteredRestaurants.Count</strong> Spots für dich</div>
         </section>
 
         <section class="search-panel" aria-label="Restaurants suchen und filtern">
             <label class="search-input-wrap">
                 <span class="search-icon">⌕</span>
-                <input aria-label="Restaurant, Küche oder Ort suchen" @bind="SearchQuery" @bind:event="oninput" placeholder="Restaurant, Küche oder Ort suchen …" />
+                <input aria-label="Restaurant, Küche oder Ort suchen" @bind="SearchQuery" @bind:event="oninput" placeholder="Spot, Küche oder Vibe suchen …" />
                 @if (!string.IsNullOrWhiteSpace(SearchQuery))
                 {
                     <button class="clear-search" @onclick="() => SearchQuery = string.Empty" aria-label="Suche löschen">×</button>
@@ -117,13 +119,17 @@
         <section class="results-layout">
             <div class="results-column">
                 <div class="results-heading">
-                    <div><h2>Beliebt in Olpe <span>✦</span></h2><p>Die besten Spots, ganz frisch für dich.</p></div>
+                    <div><h2>@(TrendingOnly ? "Gerade im Hype" : SavedOnly ? "Deine gespeicherten Spots" : "Dein Food-Feed") <span>✦</span></h2><p>Swipe dich zu deinem nächsten Lieblingsspot.</p></div>
                     <button class="view-toggle" @onclick="() => ShowMap = !ShowMap" aria-label="Karte ein- oder ausblenden">
                         <span class="@(ShowMap ? "" : "view-selected")">☷</span><span class="@(ShowMap ? "view-selected" : "")">⌖</span>
                     </button>
                 </div>
 
-                @if (FilteredRestaurants.Count == 0)
+                @if (IsLoading)
+                {
+                    <div class="empty-state"><span>✳</span><h3>Dein Feed lädt …</h3></div>
+                }
+                else if (FilteredRestaurants.Count == 0)
                 {
                     <div class="empty-state"><span>⌕</span><h3>Nichts gefunden</h3><p>Ändere deine Suche oder wähle weniger Filter aus.</p><button @onclick="ResetFilters">Filter zurücksetzen</button></div>
                 }
@@ -132,20 +138,34 @@
                     <div class="restaurant-list">
                         @foreach (var restaurant in FilteredRestaurants)
                         {
-                            <article class="restaurant-card">
+                            <article class="restaurant-card @(HypeTier(restaurant) is "mega" or "very" ? "hot-card" : "")">
                                 <button class="restaurant-photo" style="background-image: url('@restaurant.Image')" @onclick="() => OpenDetails(restaurant)" aria-label="@restaurant.Name Details anzeigen">
                                     <span class="status-badge @StatusClass(restaurant)"><span>✦</span> @StatusLabel(restaurant)</span>
                                     <span class="photo-distance">@restaurant.Distance km</span>
+                                    <span class="photo-prompt">SPOTLIGHT <i>✦</i></span>
                                 </button>
                                 <div class="restaurant-info">
                                     <div class="restaurant-title-row">
                                         <button class="restaurant-name" @onclick="() => OpenDetails(restaurant)">@restaurant.Name</button>
                                         <button class="save-button @(IsSaved(restaurant) ? "saved" : "")" @onclick="() => ToggleSaved(restaurant)" aria-label="@(IsSaved(restaurant) ? "Aus Merkliste entfernen" : "Auf Merkliste setzen")">@(IsSaved(restaurant) ? "♥" : "♡")</button>
                                     </div>
-                                    <div class="restaurant-meta">@restaurant.Cuisine <span>·</span> @restaurant.Price <span>·</span> @restaurant.Distance km entfernt</div>
+                                    <div class="restaurant-meta"><span class="cuisine-tag">#@restaurant.Cuisine</span> <span>·</span> @restaurant.Price <span>·</span> @restaurant.Distance km entfernt</div>
                                     <div class="restaurant-rating-row">
                                         <span class="rating-star">★</span><strong>@restaurant.Rating.ToString("0.0")</strong><span class="review-count">(@restaurant.ReviewCount Bewertungen)</span>
-                                        <span class="hype-score"><span>↗</span> @HypeScore(restaurant) <small>HYPE</small></span>
+                                        <span class="hype-score hype-@HypeTier(restaurant)"><span>@(HypeTier(restaurant) is "mega" or "very" ? "🔥" : "↗")</span> @HypeScore(restaurant) <small>@HypeLabel(restaurant).ToUpperInvariant()</small></span>
+                                    </div>
+                                    <div class="social-preview">
+                                        @if (restaurant.SocialContent.Count > 0)
+                                        {
+                                            var latestSignal = restaurant.SocialContent.OrderByDescending(item => item.PublishedAt).First();
+                                            <span class="social-platform">@PlatformLabel(latestSignal.Platform)</span>
+                                            <span class="social-copy">@(string.IsNullOrWhiteSpace(latestSignal.Text) ? "Community-Signal erfasst" : latestSignal.Text)</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="social-platform social-platform-pending">SOCIAL</span>
+                                            <span class="social-copy">Social-Insights folgen nach offizieller API-Anbindung.</span>
+                                        }
                                     </div>
                                     <div class="restaurant-footer">
                                         <span class="open-status @(restaurant.IsOpen ? "is-open" : "is-closed")"><i></i>@(restaurant.IsOpen ? "Geöffnet" : "Geschlossen") <span>·</span> @restaurant.Hours</span>
@@ -156,7 +176,7 @@
                         }
                     </div>
                 }
-                <div class="data-note"><span>✦</span> Hype-Score basiert auf neuen Bewertungen der letzten 4 Wochen.</div>
+                <div class="data-note"><span>✦</span> Hype kombiniert Bewertungsdynamik und künftig verifizierte Community-Signale.</div>
             </div>
 
             @if (ShowMap)
@@ -216,7 +236,17 @@
                 <p class="detail-description">@SelectedRestaurant.Description</p>
                 <div class="detail-score-row"><span class="rating-star">★</span><strong>@SelectedRestaurant.Rating.ToString("0.0")</strong><span>@SelectedRestaurant.ReviewCount Bewertungen</span><span class="hype-score"><span>↗</span> @HypeScore(SelectedRestaurant) <small>HYPE</small></span></div>
                 <div class="detail-facts"><span>♨ @SelectedRestaurant.Cuisine</span><span>€ @SelectedRestaurant.Price</span><span>◷ @SelectedRestaurant.Hours</span></div>
-                <div class="detail-trend"><span>↗</span><div><strong>Gerade im Aufwind</strong><small>@SelectedRestaurant.NewReviewGrowth% mehr neue Bewertungen in den letzten 4 Wochen</small></div></div>
+                <div class="detail-trend"><span>🔥</span><div><strong>@HypeLabel(SelectedRestaurant) · @HypeScore(SelectedRestaurant)/99</strong><small>Bewertungsdynamik der letzten 4 Wochen; Social-Signale erscheinen nach offizieller Anbindung.</small></div></div>
+                @if (SelectedRestaurant.SocialContent.Count > 0)
+                {
+                    <div class="detail-social">
+                        <strong>Community-Signale</strong>
+                        @foreach (var item in SelectedRestaurant.SocialContent.OrderByDescending(item => item.PublishedAt).Take(3))
+                        {
+                            <a href="@item.ContentUrl" target="_blank" rel="noopener noreferrer">@PlatformLabel(item.Platform): @item.Text</a>
+                        }
+                    </div>
+                }
                 <button class="detail-directions" @onclick="() => CloseDetails()">Route ansehen <span>↗</span></button>
             </div>
         </section>
@@ -234,10 +264,19 @@
     private bool ShowMap { get; set; } = true;
     private bool ShowDetail { get; set; }
     private bool SavedOnly { get; set; }
+    private bool TrendingOnly { get; set; }
+    private bool IsLoading { get; set; } = true;
     private Restaurant? SelectedRestaurant { get; set; }
     private readonly HashSet<int> savedIds = [];
+    private List<Restaurant> Restaurants { get; set; } = [];
 
     private int SavedCount => savedIds.Count;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Restaurants = [.. await RestaurantCatalog.GetRestaurantsAsync()];
+        IsLoading = false;
+    }
 
     private List<Restaurant> FilteredRestaurants
     {
@@ -257,6 +296,8 @@
             restaurants = restaurants.Where(r => double.Parse(r.Distance, System.Globalization.CultureInfo.InvariantCulture) <= double.Parse(Radius, System.Globalization.CultureInfo.InvariantCulture));
             if (SavedOnly)
                 restaurants = restaurants.Where(r => savedIds.Contains(r.Id));
+            if (TrendingOnly)
+                restaurants = restaurants.Where(HypeScoreIsHot);
 
             return (SortOrder switch
             {
@@ -267,30 +308,48 @@
         }
     }
 
-    private static readonly List<Restaurant> Restaurants =
-    [
-        new(1, "Trattoria Da Vinci", "Italienisch", "€€", "0.8", "Frankfurter Straße 12", "bis 22:00", "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=85", "Hausgemachte Pasta, ein herzlicher Empfang und ein kleiner Hauch Italien mitten in Olpe.", 4.8, 186, 68, 0.3, 21, 29, true),
-        new(2, "Wirtshaus am Markt", "Deutsch", "€€", "0.4", "Martinstraße 3", "bis 23:00", "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=85", "Regionale Klassiker, gemütliche Stuben und Zutaten aus dem Sauerland – bewährt und beliebt.", 4.7, 842, 9, 0.1, 49, 44, true),
-        new(3, "Nori & Rice", "Asiatisch", "€€", "1.2", "Westfälische Straße 20", "bis 21:30", "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=900&q=85", "Kleine Sushi-Bar mit frischen Bowls und viel Liebe zum Detail. Noch ein Geheimtipp unter Locals.", 4.9, 96, 24, 0.2, 70, 24, true),
-        new(4, "Bergisches Burgerwerk", "Burger", "€", "2.1", "Kölner Straße 81", "bis 22:00", "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=85", "Saftige Smash-Burger, knusprige Pommes und hausgemachte Soßen – gerade in aller Munde.", 4.6, 324, 51, 0.2, 32, 63, true),
-        new(5, "Café am Biggesee", "Deutsch", "€", "3.8", "Seeweg 7", "bis 18:00", "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=900&q=85", "Kaffee, Kuchen und Seeblick. Ein entspannter Zwischenstopp für deinen nächsten Spaziergang.", 4.5, 211, 13, 0.1, 78, 70, true),
-        new(6, "La Piazza", "Italienisch", "€€€", "0.6", "Am Bahnhof 2", "bis 22:30", "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=85", "Ein schöner Abend mit saisonaler Küche, ausgewählten Weinen und italienischer Gastfreundschaft.", 4.6, 519, 18, 0.1, 57, 16, false)
-    ];
-
     private static int HypeScore(Restaurant restaurant) =>
         Math.Clamp((int)Math.Round(42 + restaurant.NewReviewGrowth * 0.32 + restaurant.RatingGrowth * 15 + Math.Min(restaurant.ReviewCount, 500) / 100.0), 0, 99);
 
+    private static bool HypeScoreIsHot(Restaurant restaurant) => HypeScore(restaurant) >= 55;
+
+    private static string HypeTier(Restaurant restaurant) => HypeScore(restaurant) switch
+    {
+        >= 80 => "mega",
+        >= 65 => "very",
+        >= 50 => "hot",
+        _ => "steady"
+    };
+
+    private static string HypeLabel(Restaurant restaurant) => HypeTier(restaurant) switch
+    {
+        "mega" => "Mega im Hype",
+        "very" => "Sehr im Hype",
+        "hot" => "Im Hype",
+        _ => "Beliebt"
+    };
+
     private static string StatusLabel(Restaurant restaurant) =>
-        restaurant.NewReviewGrowth >= 35 && restaurant.RatingGrowth >= 0.2 ? "Im Hype" :
+        HypeScore(restaurant) >= 65 ? HypeLabel(restaurant) :
         restaurant.ReviewCount < 160 && restaurant.Rating >= 4.5 ? "Geheimtipp" :
         restaurant.ReviewCount >= 450 && restaurant.Rating >= 4.4 ? "Bewährt" : "Beliebt";
 
     private static string StatusClass(Restaurant restaurant) => StatusLabel(restaurant) switch
     {
+        "Mega im Hype" => "status-mega",
+        "Sehr im Hype" => "status-very",
         "Im Hype" => "status-hype",
         "Geheimtipp" => "status-secret",
         "Bewährt" => "status-proven",
         _ => "status-popular"
+    };
+
+    private static string PlatformLabel(string platform) => platform.ToLowerInvariant() switch
+    {
+        "tiktok" => "TikTok",
+        "instagram" => "Instagram",
+        "youtube" => "YouTube",
+        _ => platform
     };
 
     private bool IsSaved(Restaurant restaurant) => savedIds.Contains(restaurant.Id);
@@ -303,11 +362,22 @@
     private void ShowSaved()
     {
         SavedOnly = !SavedOnly;
+        TrendingOnly = false;
         if (SavedOnly)
             SearchQuery = string.Empty;
     }
 
-    private void ApplySearch() => SavedOnly = false;
+    private void ShowTrending()
+    {
+        TrendingOnly = !TrendingOnly;
+        SavedOnly = false;
+    }
+
+    private void ApplySearch()
+    {
+        SavedOnly = false;
+        TrendingOnly = false;
+    }
     private void ResetFilters()
     {
         SearchQuery = string.Empty;
@@ -316,6 +386,7 @@
         Radius = "5";
         OpenNow = false;
         SavedOnly = false;
+        TrendingOnly = false;
     }
     private void OpenDetails(Restaurant restaurant)
     {
@@ -338,8 +409,4 @@
         }
     }
 
-    private sealed record Restaurant(
-        int Id, string Name, string Cuisine, string Price, string Distance, string Address,
-        string Hours, string Image, string Description, double Rating, int ReviewCount,
-        int NewReviewGrowth, double RatingGrowth, int MapX, int MapY, bool IsOpen);
 }
